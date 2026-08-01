@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>刀剣かるた</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --washi:#F4EEDD;
+    --washi-deep:#EAE1C8;
+    --ai:#1E3A45;
+    --ai-deep:#122831;
+    --gold:#B8863B;
+    --gold-light:#D8B571;
+    --shu:#A23B2E;
+    --ink:#2A2622;
+    --ink-soft:#5b544a;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(184,134,59,0.10), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(30,58,69,0.08), transparent 45%),
+      var(--washi);
+    font-family:'Zen Kaku Gothic New', sans-serif;
+    color:var(--ink);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:28px 14px 60px;
+  }
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(42,38,34,0.025) 0px, rgba(42,38,34,0.025) 1px, transparent 1px, transparent 3px);
+    pointer-events:none;
+    z-index:0;
+  }
+  .wrap{ position:relative; z-index:1; width:100%; max-width:760px; }
+
+  header{ text-align:center; margin-bottom:22px; }
+  .eyebrow{
+    font-size:12px; letter-spacing:0.5em; color:var(--gold);
+    font-weight:700; margin-bottom:6px;
+  }
+  h1{
+    font-family:'Shippori Mincho', serif;
+    font-size:clamp(30px,7vw,44px);
+    margin:0;
+    color:var(--ai-deep);
+    letter-spacing:0.08em;
+    display:flex; align-items:center; justify-content:center; gap:12px;
+  }
+  h1 .seal{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:40px; height:40px; border-radius:6px;
+    background:var(--shu); color:#fff; font-size:15px;
+    font-family:'Shippori Mincho',serif; font-weight:700;
+    box-shadow:0 2px 0 rgba(0,0,0,0.15);
+    transform:rotate(-4deg);
+  }
+  .sub{ margin-top:8px; font-size:13px; color:var(--ink-soft); }
+
+  .hud{
+    display:flex; justify-content:space-between; align-items:center;
+    max-width:520px; margin:0 auto 18px; padding:0 4px;
+    font-size:13px; color:var(--ink-soft);
+  }
+  .hud b{ color:var(--ai-deep); font-size:15px; }
+  .hud .divider{opacity:.3;}
+
+  /* 読み札 */
+  .yomifuda-stage{
+    position:relative;
+    perspective:1000px;
+    margin-bottom:26px;
+  }
+  .yomifuda{
+    position:relative;
+    background:linear-gradient(180deg,#fffaf0,#f6ecd6);
+    border:1px solid var(--gold-light);
+    border-radius:10px;
+    padding:30px 26px;
+    box-shadow:0 10px 26px rgba(30,42,50,0.14), inset 0 0 0 1px rgba(184,134,59,0.15);
+    min-height:118px;
+    display:flex; align-items:center; justify-content:center;
+    gap:22px;
+  }
+  .yomifuda::before{
+    content:"読";
+    position:absolute; top:10px; left:14px;
+    font-family:'Shippori Mincho',serif;
+    font-size:12px; color:var(--gold);
+    border:1px solid var(--gold-light); border-radius:4px;
+    width:20px; height:20px; display:flex; align-items:center; justify-content:center;
+  }
+  .sword-icon{
+    flex:0 0 auto;
+    width:64px; height:166px;
+    display:flex; align-items:center; justify-content:center;
+    filter:drop-shadow(0 4px 5px rgba(30,42,50,0.22));
+  }
+  .sword-icon svg{ width:100%; height:100%; overflow:visible; }
+  .yomifuda-text{
+    font-family:'Shippori Mincho', serif;
+    font-size:clamp(16px,3.4vw,21px);
+    line-height:1.9;
+    color:var(--ink);
+    letter-spacing:0.02em;
+    text-align:left;
+  }
+  .yomifuda-text .mark{ color:var(--shu); }
+  @media (max-width:480px){
+    .yomifuda{ flex-direction:column; text-align:center; padding:36px 20px 26px; }
+    .sword-icon{ width:52px; height:135px; }
+    .yomifuda-text{ text-align:center; }
+  }
+
+  /* 取り札グリッド */
+  .torifuda-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:12px;
+  }
+  @media (min-width:520px){ .torifuda-grid{grid-template-columns:repeat(4,1fr);} }
+
+  .torifuda{
+    position:relative;
+    background:#fffdf6;
+    border:1.5px solid var(--washi-deep);
+    border-radius:9px;
+    padding:20px 8px 16px;
+    text-align:center;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    font-family:'Shippori Mincho', serif;
+    font-size:15px;
+    font-weight:700;
+    color:var(--ai-deep);
+    letter-spacing:0.04em;
+    min-height:78px;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px;
+    box-shadow:0 2px 6px rgba(30,42,50,0.08);
+    -webkit-user-select:none; user-select:none;
+    overflow:hidden;
+  }
+  .torifuda::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:5px;
+    background:var(--oshi, var(--gold-light));
+  }
+  .torifuda .oshi-dot{
+    width:9px; height:9px; border-radius:50%;
+    background:var(--oshi, var(--gold-light));
+    box-shadow:0 0 0 2px rgba(255,255,255,0.6);
+  }
+  .torifuda:hover{ transform:translateY(-3px); border-color:var(--gold); box-shadow:0 8px 16px rgba(30,42,50,0.16); }
+  .torifuda:active{ transform:translateY(0); }
+  .torifuda.correct{
+    background:linear-gradient(180deg,#eef6ec,#dcefd8);
+    border-color:#5f9c5a; color:#2e5c2a;
+  }
+  .torifuda.wrong{
+    background:linear-gradient(180deg,#f8ecec,#f1d9d8);
+    border-color:var(--shu); color:var(--shu);
+    animation:shake .32s ease;
+  }
+  .torifuda.disabled{ pointer-events:none; opacity:.55; }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-5px);}
+    75%{transform:translateX(5px);}
+  }
+
+  /* 花丸スタンプ */
+  .stamp{
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%) scale(0.4) rotate(-12deg);
+    font-family:'Shippori Mincho', serif;
+    font-size:52px; font-weight:700;
+    color:var(--shu);
+    border:6px solid var(--shu);
+    border-radius:16px;
+    padding:6px 26px;
+    opacity:0;
+    pointer-events:none;
+    z-index:10;
+    background:rgba(244,238,221,0.0);
+  }
+  .stamp.show{
+    animation:stamp-in .55s cubic-bezier(.2,1.4,.4,1) forwards;
+  }
+  @keyframes stamp-in{
+    0%{ opacity:0; transform:translate(-50%,-50%) scale(0.3) rotate(-12deg); }
+    55%{ opacity:1; transform:translate(-50%,-50%) scale(1.08) rotate(-8deg); }
+    75%{ transform:translate(-50%,-50%) scale(0.96) rotate(-8deg); }
+    100%{ opacity:1; transform:translate(-50%,-50%) scale(1) rotate(-8deg); }
+    100%{ opacity:0; }
+  }
+
+  .footer-row{
+    margin-top:22px; display:flex; justify-content:center; gap:10px;
+  }
+  button.ghost{
+    background:transparent; border:1.5px solid var(--ai);
+    color:var(--ai-deep); font-family:'Zen Kaku Gothic New',sans-serif;
+    font-weight:700; font-size:13px; padding:9px 20px;
+    border-radius:22px; cursor:pointer; letter-spacing:0.05em;
+    transition:background .15s ease, color .15s ease;
+  }
+  button.ghost:hover{ background:var(--ai); color:#fff; }
+
+  .result{
+    text-align:center; padding:40px 20px;
+  }
+  .result .score-big{
+    font-family:'Shippori Mincho',serif;
+    font-size:56px; color:var(--ai-deep); margin:6px 0 2px;
+  }
+  .result .score-label{ font-size:13px; color:var(--ink-soft); letter-spacing:.2em;}
+  .result .comment{ margin:18px 0 26px; font-size:14px; color:var(--ink-soft); }
+  button.primary{
+    background:var(--ai-deep); color:#fff; border:none;
+    font-family:'Zen Kaku Gothic New',sans-serif; font-weight:700;
+    font-size:14px; padding:12px 30px; border-radius:24px; cursor:pointer;
+    box-shadow:0 6px 14px rgba(18,40,49,0.28);
+  }
+  button.primary:hover{ background:var(--ai); }
+
+  .progress-dots{ display:flex; justify-content:center; gap:6px; margin-bottom:20px; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--washi-deep); }
+  .dot.done{ background:var(--gold); }
+  .dot.current{ background:var(--shu); }
+
+  .review-section{
+    margin-top:36px;
+    text-align:left;
+    border-top:1px solid var(--washi-deep);
+    padding-top:22px;
+  }
+  .review-title{
+    text-align:center;
+    font-family:'Shippori Mincho', serif;
+    font-size:15px;
+    color:var(--ai-deep);
+    letter-spacing:0.15em;
+    margin-bottom:16px;
+    position:relative;
+  }
+  .review-title span{
+    background:var(--washi);
+    padding:0 14px;
+    position:relative;
+    z-index:1;
+  }
+  .review-title::before{
+    content:"";
+    position:absolute; left:0; right:0; top:50%;
+    height:1px; background:var(--washi-deep);
+    z-index:0;
+  }
+  .review-list{
+    display:flex; flex-direction:column; gap:10px;
+  }
+  .review-item{
+    display:flex; align-items:flex-start; gap:12px;
+    background:#fffdf6;
+    border:1px solid var(--washi-deep);
+    border-left:4px solid var(--washi-deep);
+    border-radius:8px;
+    padding:12px 14px;
+  }
+  .review-item.is-correct{ border-left-color:#5f9c5a; }
+  .review-item.is-wrong{ border-left-color:var(--shu); }
+  .review-badge{
+    flex:0 0 auto;
+    width:26px; height:26px;
+    border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Shippori Mincho', serif;
+    font-weight:700; font-size:15px;
+    margin-top:1px;
+  }
+  .review-item.is-correct .review-badge{ background:#eef6ec; color:#2e5c2a; }
+  .review-item.is-wrong .review-badge{ background:#f8ecec; color:var(--shu); }
+  .review-body{ flex:1 1 auto; min-width:0; }
+  .review-num{
+    font-size:11px; color:var(--ink-soft); letter-spacing:0.1em; margin-bottom:4px;
+  }
+  .review-hint{
+    font-family:'Shippori Mincho', serif;
+    font-size:13.5px; line-height:1.7; color:var(--ink);
+    margin-bottom:6px;
+  }
+  .review-answer{ font-size:12.5px; color:var(--ink-soft); }
+  .review-answer b{ color:var(--ai-deep); }
+  .review-answer .wrong-choice{ color:var(--shu); text-decoration:line-through; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">TOUKEN KARUTA</div>
+    <h1><span class="seal">刀</span>刀剣かるた</h1>
+    <div class="sub">読み札のヒントから、当てはまる刀剣男士を取り札から選ぼう</div>
+  </header>
+
+  <div id="game">
+
+    <div class="hud">
+      <div><b id="hud-round">1</b> / <span id="hud-total">10</span> 問目</div>
+      <div class="divider">|</div>
+      <div>正解 <b id="hud-score">0</b></div>
+    </div>
+
+    <div class="progress-dots" id="dots"></div>
+
+    <div class="yomifuda-stage">
+      <div class="yomifuda">
+        <div class="sword-icon" id="sword-icon"></div>
+        <div class="yomifuda-text" id="yomifuda-text">読み込み中…</div>
+      </div>
+    </div>
+
+    <div class="torifuda-grid" id="torifuda-grid"></div>
+
+    <div class="footer-row">
+      <button class="ghost" id="skip-btn">最初からやり直す</button>
+    </div>
+  </div>
+
+  <div id="result" class="result" style="display:none;">
+    <div class="score-label">RESULT</div>
+    <div class="score-big"><span id="final-score">0</span> / <span id="final-total">10</span></div>
+    <div class="comment" id="final-comment"></div>
+    <button class="primary" id="retry-btn">もう一度挑戦する</button>
+
+    <div class="review-section">
+      <div class="review-title"><span>答え合わせ</span></div>
+      <div id="review-list" class="review-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="stamp" id="stamp">正解</div>
+
+<script>
+(function(){
+
+  // ---- データ：読み札ヒントと取り札（キャラクター名） ----
+  // ヒントは一般に知られる刀剣の来歴・逸話や性格の傾向をもとにした独自の文章です。
+  const DATA = [
+    {
+      name: "三日月宗近",
+      hint: "天下五剣にも数えられる、平安の世に打たれたと伝わる最古参。<br>飄々とした笑みの奥に、多くを見てきた者の余裕がある。",
+      color: "#1F2D5C"
+    },
+    {
+      name: "小烏丸",
+      hint: "自らを「僕」と呼ぶ、都の気品をまとった一振り。<br>切っ先も刃も両方使える、珍しい姿を持つと伝わる。",
+      color: "#C0392B"
+    },
+    {
+      name: "加州清光",
+      hint: "新選組ゆかりの一振りで、舞うように立ち回るのが得意。<br>華やかな仕草の裏に、負けず嫌いの一面を隠している。",
+      color: "#A9584A"
+    },
+    {
+      name: "大典太光世",
+      hint: "前田家に伝わったとされる名刀で、のんびりとした口調が特徴。<br>体調を崩した仲間をそっと気遣う、頼れる古参。",
+      color: "#6E5636"
+    },
+    {
+      name: "鶴丸国永",
+      hint: "猫のように気ままで、いたずら好きな一振り。<br>伊達家に伝来したと伝わり、身軽な身のこなしを好む。",
+      color: "#B8863B"
+    },
+    {
+      name: "山姥切国広",
+      hint: "自分と同じ姿を持つ写しの存在を、常に強く意識している。<br>生真面目で、己を律することに厳しい性格。",
+      color: "#345C82"
+    },
+    {
+      name: "蜂須賀虎徹",
+      hint: "己の美しさに絶対の自信を持ち、堂々と振る舞う一振り。<br>虎徹の名にふさわしい切れ味を誇ると語る。",
+      color: "#8571A6"
+    },
+    {
+      name: "陸奥守吉行",
+      hint: "土佐の郷士に愛用されたと伝わり、快活で人懐こい気質。<br>南国訛りの混じった話し方が印象的。",
+      color: "#BF4427"
+    },
+    {
+      name: "和泉守兼定",
+      hint: "新選組副長の差料であったと伝わり、冷静沈着な佇まい。<br>短く鋭い言葉で本質を突くことが多い。",
+      color: "#6E2338"
+    },
+    {
+      name: "堀川国広",
+      hint: "体格に恵まれた、面倒見のよい兄貴分。<br>穏やかな物腰で、後輩たちから慕われている。",
+      color: "#3F9C93"
+    },
+    {
+      name: "一期一振",
+      hint: "皇室ゆかりの由緒を持つと伝わる、気高く実直な一振り。<br>与えられた役目にまっすぐ向き合う姿勢を持つ。",
+      color: "#4FA8C9"
+    },
+    {
+      name: "燭台切光忠",
+      hint: "伊達家の重宝であったと伝わり、もてなし上手な物腰。<br>誰に対しても分け隔てなく、朗らかに接する。",
+      color: "#8E2A2A"
+    },
+    {
+      name: "にっかり青江",
+      hint: "怪異にまつわる逸話とともに語り継がれる、中性的な佇まい。<br>にこやかな微笑みの意味を尋ねられることが多い。",
+      color: "#2F5233"
+    },
+    {
+      name: "石切丸",
+      hint: "社に祀られてきた由緒を持ち、癒しの力に長けると伝わる。<br>物腰柔らかく、争いを好まない性分。",
+      color: "#8FA83C"
+    },
+    {
+      name: "明石国行",
+      hint: "多くの仲間をまとめる、頼れる兄貴分的存在。<br>大らかな性格で、細かいことにはこだわらない。",
+      color: "#A67C27"
+    }
+  ];
+
+  const TOTAL_ROUNDS = 10;
+  let order = [];
+  let round = 0;
+  let score = 0;
+  let currentAnswer = null;
+  let locked = false;
+  let history = [];
+
+  const yomifudaText = document.getElementById('yomifuda-text');
+  const grid = document.getElementById('torifuda-grid');
+  const hudRound = document.getElementById('hud-round');
+  const hudScore = document.getElementById('hud-score');
+  const hudTotal = document.getElementById('hud-total');
+  const dotsEl = document.getElementById('dots');
+  const stampEl = document.getElementById('stamp');
+  const gameEl = document.getElementById('game');
+  const resultEl = document.getElementById('result');
+
+  hudTotal.textContent = TOTAL_ROUNDS;
+
+  // より写実的な質感を持つ刀イラスト（鋼のグラデーション・刃文・柄巻き・鍔の装飾）
+  const SWORD_SVG = `
+    <svg viewBox="0 0 100 260" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#fbfbf9"/>
+          <stop offset="30%" stop-color="#d7dbdd"/>
+          <stop offset="52%" stop-color="#9aa0a5"/>
+          <stop offset="75%" stop-color="#6d7378"/>
+          <stop offset="100%" stop-color="#494f54"/>
+        </linearGradient>
+        <linearGradient id="tsukaGrad" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#332822"/>
+          <stop offset="50%" stop-color="#191310"/>
+          <stop offset="100%" stop-color="#0a0807"/>
+        </linearGradient>
+        <radialGradient id="fittingGrad" cx="38%" cy="32%" r="75%">
+          <stop offset="0%" stop-color="#e8c98a"/>
+          <stop offset="50%" stop-color="#b8863b"/>
+          <stop offset="100%" stop-color="#5c3f16"/>
+        </radialGradient>
+      </defs>
+
+      <!-- 切先〜鎬地：鋼のグラデーション -->
+      <path d="M50 6 C 60 46, 67 96, 63 146 C 63 149, 60 151, 56 151 L 44 151 C 40 151, 37 149, 37 146 C 33 96, 40 46, 50 6 Z"
+            fill="url(#steel)"/>
+      <!-- 刃文（焼き刃の境目） -->
+      <path d="M46 20 C 50 50, 45 70, 48 96 C 51 116, 46 132, 47 146"
+            fill="none" stroke="#ffffff" stroke-width="1.1" opacity="0.55"/>
+      <!-- 鎬筋のハイライト -->
+      <path d="M50 8 C 58 48, 64 96, 60 146" fill="none" stroke="#ffffff" stroke-width="0.8" opacity="0.5"/>
+      <path d="M50 8 C 42 48, 38 96, 41 146" fill="none" stroke="#20242a" stroke-width="0.8" opacity="0.35"/>
+
+      <!-- 鎺（はばき） -->
+      <rect x="40" y="148" width="20" height="9" rx="1.5" fill="url(#fittingGrad)"/>
+
+      <!-- 鍔 -->
+      <ellipse cx="50" cy="163" rx="24" ry="7.5" fill="url(#fittingGrad)" stroke="#3a2a12" stroke-width="0.6"/>
+      <circle cx="42" cy="163" r="2" fill="#241a0c" opacity="0.7"/>
+      <circle cx="58" cy="163" r="2" fill="#241a0c" opacity="0.7"/>
+
+      <!-- 柄 -->
+      <rect x="39" y="171" width="22" height="66" rx="5" fill="url(#tsukaGrad)"/>
+      <!-- 柄巻き（菱形の組紐模様） -->
+      <g stroke="#7a6a4d" stroke-width="1" opacity="0.85">
+        <path d="M39 178 L61 187 M39 187 L61 196 M39 196 L61 205 M39 205 L61 214 M39 214 L61 223 M39 223 L61 232"/>
+        <path d="M61 178 L39 187 M61 187 L39 196 M61 196 L39 205 M61 205 L39 214 M61 214 L39 223 M61 223 L39 232"/>
+      </g>
+      <!-- 目貫（装飾金具） -->
+      <rect x="46" y="191" width="8" height="8" transform="rotate(45 50 195)" fill="url(#fittingGrad)"/>
+      <rect x="46" y="215" width="8" height="8" transform="rotate(45 50 219)" fill="url(#fittingGrad)"/>
+
+      <!-- 柄頭 -->
+      <rect x="37" y="238" width="26" height="13" rx="4" fill="url(#fittingGrad)"/>
+    </svg>
+  `;
+
+  function hashName(str){
+    let h = 0;
+    for(let i=0;i<str.length;i++){ h = (h*31 + str.charCodeAt(i)) >>> 0; }
+    return h;
+  }
+
+  function buildSwordIcon(name){
+    const h = hashName(name);
+    const rotations = [-6,-3,0,3,6];
+    const rotate = rotations[h % rotations.length];
+    const hue = (h % 7) * 12 - 36; // -36deg 〜 +36deg で刀ごとに色味を微調整
+    return `<div style="width:100%;height:100%;transform:rotate(${rotate}deg);filter:hue-rotate(${hue}deg) saturate(1.05);">${SWORD_SVG}</div>`;
+  }
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i=a.length-1;i>0;i--){
+      const j = Math.floor(Math.random()*(i+1));
+      [a[i],a[j]] = [a[j],a[i]];
+    }
+    return a;
+  }
+
+  function buildDots(){
+    dotsEl.innerHTML = '';
+    for(let i=0;i<TOTAL_ROUNDS;i++){
+      const d = document.createElement('div');
+      d.className = 'dot';
+      dotsEl.appendChild(d);
+    }
+  }
+
+  function updateDots(){
+    const dots = dotsEl.children;
+    for(let i=0;i<dots.length;i++){
+      dots[i].className = 'dot' + (i < round ? ' done' : i === round ? ' current' : '');
+    }
+  }
+
+  function startGame(){
+    order = shuffle(DATA).slice(0, TOTAL_ROUNDS);
+    round = 0;
+    score = 0;
+    history = [];
+    hudScore.textContent = score;
+    buildDots();
+    gameEl.style.display = '';
+    resultEl.style.display = 'none';
+    nextRound();
+  }
+
+  function nextRound(){
+    if(round >= TOTAL_ROUNDS){
+      showResult();
+      return;
+    }
+    locked = false;
+    hudRound.textContent = round + 1;
+    updateDots();
+
+    const item = order[round];
+    currentAnswer = item.name;
+    yomifudaText.innerHTML = item.hint;
+    document.getElementById('sword-icon').innerHTML = buildSwordIcon(item.name);
+
+    // 選択肢を作る：正解1つ + ダミー3つ
+    const pool = DATA.filter(d => d.name !== item.name);
+    const distractors = shuffle(pool).slice(0,3).map(d => d.name);
+    const options = shuffle([item.name, ...distractors]);
+
+    grid.innerHTML = '';
+    options.forEach(name => {
+      const optItem = DATA.find(d => d.name === name);
+      const card = document.createElement('div');
+      card.className = 'torifuda';
+      card.style.setProperty('--oshi', optItem.color);
+
+      const dot = document.createElement('span');
+      dot.className = 'oshi-dot';
+      const label = document.createElement('span');
+      label.textContent = name;
+
+      card.appendChild(dot);
+      card.appendChild(label);
+      card.addEventListener('click', () => handleChoice(card, name));
+      grid.appendChild(card);
+    });
+  }
+
+  function handleChoice(card, chosen){
+    if(locked) return;
+    locked = true;
+
+    const cards = Array.from(grid.children);
+    const isCorrect = chosen === currentAnswer;
+    if(isCorrect){
+      card.classList.add('correct');
+      score++;
+      hudScore.textContent = score;
+      flashStamp();
+    } else {
+      card.classList.add('wrong');
+      cards.forEach(c => { if(c.textContent === currentAnswer) c.classList.add('correct'); });
+    }
+    cards.forEach(c => c.classList.add('disabled'));
+
+    history.push({
+      hint: order[round].hint,
+      correct: currentAnswer,
+      chosen: chosen,
+      isCorrect: isCorrect
+    });
+
+    setTimeout(() => {
+      round++;
+      nextRound();
+    }, 850);
+  }
+
+  function flashStamp(){
+    stampEl.classList.remove('show');
+    void stampEl.offsetWidth; // reflow でアニメーションをリセット
+    stampEl.classList.add('show');
+  }
+
+  function showResult(){
+    gameEl.style.display = 'none';
+    resultEl.style.display = '';
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('final-total').textContent = TOTAL_ROUNDS;
+
+    let comment;
+    const rate = score / TOTAL_ROUNDS;
+    if(rate === 1) comment = "全問正解、お見事。歴戦の審神者の実力です。";
+    else if(rate >= 0.7) comment = "好成績です。刀剣男士たちの逸話をよく覚えていますね。";
+    else if(rate >= 0.4) comment = "なかなかの手応え。もう一度挑戦して極めましょう。";
+    else comment = "まだまだこれから。読み札をよく読んで再挑戦してみましょう。";
+    document.getElementById('final-comment').textContent = comment;
+
+    buildReview();
+  }
+
+  function buildReview(){
+    const list = document.getElementById('review-list');
+    list.innerHTML = '';
+    history.forEach((h, i) => {
+      const row = document.createElement('div');
+      row.className = 'review-item' + (h.isCorrect ? ' is-correct' : ' is-wrong');
+
+      const badge = document.createElement('div');
+      badge.className = 'review-badge';
+      badge.textContent = h.isCorrect ? '○' : '×';
+
+      const body = document.createElement('div');
+      body.className = 'review-body';
+
+      const num = document.createElement('div');
+      num.className = 'review-num';
+      num.textContent = '第 ' + (i+1) + ' 問';
+
+      const hint = document.createElement('div');
+      hint.className = 'review-hint';
+      hint.innerHTML = h.hint;
+
+      const ans = document.createElement('div');
+      ans.className = 'review-answer';
+      if(h.isCorrect){
+        ans.innerHTML = '正解：<b>' + h.correct + '</b>';
+      } else {
+        ans.innerHTML = '正解：<b>' + h.correct + '</b>　／　あなたの回答：<span class="wrong-choice">' + h.chosen + '</span>';
+      }
+
+      body.appendChild(num);
+      body.appendChild(hint);
+      body.appendChild(ans);
+      row.appendChild(badge);
+      row.appendChild(body);
+      list.appendChild(row);
+    });
+  }
+
+  document.getElementById('skip-btn').addEventListener('click', startGame);
+  document.getElementById('retry-btn').addEventListener('click', startGame);
+
+  startGame();
+})();
+</script>
+</body>
+</html>
